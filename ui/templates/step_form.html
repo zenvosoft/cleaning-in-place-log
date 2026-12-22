@@ -1,0 +1,18 @@
+{{define "content"}}
+<h1>Add step to {{.D.Program.Label}}</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{choose .D.F "kind" "Kind" .D.Kinds "required"}}
+{{input .D.F "name" "Name (empty = kind)" "text" "maxlength=60"}}
+{{input .D.F "minutes" "Contact time, minutes" "number" "required" "min=0.1" "step=any"}}
+{{input .D.F "temp_min" "Temperature at least, °C" "number" "min=1" "step=any"}}
+{{input .D.F "temp_max" "Temperature at most, °C" "number" "min=1" "step=any"}}
+{{input .D.F "cond_min" "Conductivity at least, mS/cm" "number" "min=0.001" "step=any"}}
+{{input .D.F "cond_max" "Conductivity at most, mS/cm" "number" "min=0.001" "step=any"}}
+{{input .D.F "flow_min" "Flow at least, m³/h" "number" "min=0.01" "step=any"}}
+</div>
+<p class="hint">Empty limits are not checked. The conductivity stands for the concentration of the detergent: take the value from the curve of your supplier at the temperature of the probe. 1 mS/cm = 1000 µS/cm.</p>
+<div class="actions"><button type="submit">Add</button><a class="button ghost" href="/programs/{{.D.Program.ID}}">Cancel</a></div>
+</form>
+{{end}}

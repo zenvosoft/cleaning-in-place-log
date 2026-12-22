@@ -1,0 +1,10 @@
+{{define "content"}}
+<div class="page-head"><h1>Vessels</h1>{{if can $ "supervisor"}}<a class="button" href="/vessels/new">Add vessel</a>{{end}}</div>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Vessel</th><th>Kind</th><th>Area</th><th>CIP unit</th><th class="num">Minimum flow</th><th class="num">Clean hold</th><th class="num">Dirty hold</th><th>Status</th></tr></thead>
+<tbody>{{range .D.Vessels}}<tr><td data-label="Vessel"><span><a href="/vessels/{{.ID}}">{{.Code}}</a> {{.Name}}</span></td><td data-label="Kind">{{template "kind" .Kind}}</td><td data-label="Area">{{.Area}}</td><td data-label="CIP unit">{{.Skid}}</td>
+<td class="num" data-label="Minimum flow">{{if .MinFlow}}{{num .MinFlow}} m³/h{{else}}–{{end}}</td><td class="num" data-label="Clean hold">{{if .CleanHoldHours}}{{num .CleanHoldHours}} h{{else}}–{{end}}</td><td class="num" data-label="Dirty hold">{{if .DirtyHoldHours}}{{num .DirtyHoldHours}} h{{else}}–{{end}}</td>
+<td data-label="Status">{{if .Active}}{{badge "good" "In service"}}{{else}}{{badge "muted" "Out of use"}}{{end}}</td></tr>
+{{else}}<tr><td colspan="8" class="empty">No vessels yet.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

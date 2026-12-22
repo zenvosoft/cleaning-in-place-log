@@ -1,0 +1,9 @@
+{{define "content"}}
+<div class="page-head"><h1>Cleanings</h1><div class="actions">{{if can $ "operator"}}<a class="button" href="/cleanings/new">Start cleaning</a>{{end}}<a class="button ghost" href="{{.D.Export}}">Export CSV</a></div></div>
+<form method="get" class="filters">{{choose .D.F "vessel" "Vessel" .D.Vessels}}{{choose .D.F "state" "State" .D.States}}{{input .D.F "from" "From" "date"}}{{input .D.F "to" "To" "date"}}<button type="submit">Filter</button></form>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Cleaning</th><th>Vessel</th><th>Program</th><th>Start</th><th class="num">Duration</th><th>Operator</th><th>State</th></tr></thead>
+<tbody>{{range .D.Rows}}<tr><td data-label="Cleaning"><a href="/cleanings/{{.ID}}">{{.ID}}</a></td><td data-label="Vessel">{{.Vessel.Code}}</td><td data-label="Program"><span>{{.Program}} {{template "level" .Level}}</span></td><td data-label="Start">{{datetime .StartedAt}}</td><td class="num" data-label="Duration">{{dur .Duration}}</td><td data-label="Operator">{{.Operator}}</td><td data-label="State"><span>{{template "cstate" .Cleaning}}{{if .Open}} {{badge "warn" "Late result open"}}{{end}}</span></td></tr>
+{{else}}<tr><td colspan="7" class="empty">No cleanings found.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

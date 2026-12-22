@@ -1,0 +1,15 @@
+{{define "content"}}
+<h1>Add check to {{.D.Program.Label}}</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "name" "Name, e.g. Visual, ATP swab, pH of last rinse" "text" "required" "maxlength=60"}}
+{{input .D.F "point" "Where, e.g. outlet valve" "text" "maxlength=120"}}
+{{input .D.F "max" "Highest accepted value (empty = pass or fail)" "number" "min=0" "step=any"}}
+{{input .D.F "unit" "Unit, e.g. RLU" "text" "maxlength=20"}}
+</div>
+{{checkbox .D.F "late" "The result may follow after the release, for example a culture"}}
+<p class="hint">If a late result fails, the release is withdrawn and the batches that relied on it are listed.</p>
+<div class="actions"><button type="submit">Add</button><a class="button ghost" href="/programs/{{.D.Program.ID}}">Cancel</a></div>
+</form>
+{{end}}

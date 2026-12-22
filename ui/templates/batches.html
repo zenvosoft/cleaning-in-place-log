@@ -1,0 +1,15 @@
+{{define "content"}}
+<div class="page-head"><h1>Batches and proof</h1><div class="actions">{{if can $ "operator"}}<a class="button" href="/batches/new">Start batch</a>{{end}}<a class="button ghost" href="{{.D.Export}}">Export CSV</a><button class="ghost" type="button" data-print>Print</button></div></div>
+<form method="get" class="filters">{{choose .D.F "vessel" "Vessel" .D.Vessels}}{{choose .D.F "verdict" "Proof" .D.Verdicts}}{{input .D.F "from" "From" "date"}}{{input .D.F "to" "To" "date"}}{{input .D.F "q" "Batch or product" "search"}}<button type="submit">Filter</button></form>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Batch</th><th>Vessel</th><th>Start and end</th><th>Before it</th><th>Needed</th><th>Proof</th></tr></thead>
+<tbody>{{range .D.Rows}}<tr{{if .Batch.Void}} class="past"{{end}}>
+<td data-label="Batch"><span><strong>{{.Batch.Number}}</strong><br>{{.Product.Label}}</span></td><td data-label="Vessel"><a href="/vessels/{{.Vessel.ID}}">{{.Vessel.Code}}</a></td>
+<td data-label="Start and end"><span>{{datetime .Batch.StartedAt}}<br>{{if .Batch.Open}}in the vessel{{else}}{{datetime .Batch.EndedAt}}{{end}}</span></td>
+<td data-label="Before it"><span>{{if .Previous.ID}}{{.Previous.Number}}<br><span class="hint">{{.From.Label}}</span>{{else}}first in this log{{end}}</span></td>
+<td data-label="Needed">{{template "level" .Batch.Need}}</td>
+<td data-label="Proof"><span>{{template "verdict" .Verdict}}{{if .Evidence.ID}} <a href="/cleanings/{{.Evidence.ID}}">Cleaning {{.Evidence.ID}}</a><br><span class="hint">dirty {{num .DirtyHours}} h, then clean {{num .CleanHours}} h before the start</span>{{end}}
+{{if .Batch.Exception}}<br><span class="hint">{{.Batch.ExceptionBy}}: {{.Batch.Exception}}. {{.Batch.Missing}}</span>{{end}}{{if .Batch.Void}}<br><span class="hint">{{.Batch.VoidReason}}</span>{{end}}</span></td></tr>
+{{else}}<tr><td colspan="6" class="empty">No batches found.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

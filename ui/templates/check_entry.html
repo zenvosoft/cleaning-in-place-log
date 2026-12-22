@@ -1,0 +1,15 @@
+{{define "content"}}
+{{$s := .D.Check.Spec}}
+<h1>{{$s.Name}}</h1>
+<p>Cleaning {{.D.View.ID}}, {{.D.View.Vessel.Label}}{{if $s.Point}}, {{$s.Point}}{{end}}</p>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<p><strong>Accepted:</strong> {{$s.Demand}}</p>
+{{if and $s.Late (eq .D.View.State "released")}}<p class="flash">The vessel is already released. If this result fails, the release is withdrawn.</p>{{end}}
+<div class="form-grid">
+{{if $s.Numeric}}{{input .D.F "value" (printf "Value %s" $s.Unit) "number" "required" "min=0" "step=any"}}{{else}}{{choose .D.F "outcome" "Result" .D.Outcomes "required"}}{{end}}
+{{input .D.F "note" "Note (needed when it failed)" "text" "maxlength=500"}}
+</div>
+<div class="actions"><button class="big" type="submit">Save</button><a class="button ghost" href="/cleanings/{{.D.View.ID}}">Cancel</a></div>
+</form>
+{{end}}

@@ -1,0 +1,14 @@
+{{define "content"}}
+<h1>{{if .D.New}}Add program{{else}}Edit program{{end}}</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "code" "Code" "text" "required" "maxlength=20"}}
+{{input .D.F "name" "Name" "text" "required" "maxlength=80"}}
+{{choose .D.F "level" "Level it reaches" .D.Levels "required"}}
+{{choose .D.F "kind" "Written for" .D.Kinds "required"}}
+</div>
+<p class="hint">Wash needs a caustic or acid step. Full also needs a sanitising step. Both need a check before the release.</p>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="{{.D.Back}}">Cancel</a></div>
+</form>
+{{end}}

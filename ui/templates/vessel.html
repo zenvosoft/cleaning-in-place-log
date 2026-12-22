@@ -1,0 +1,54 @@
+{{define "content"}}
+{{$v := .D.Card.Vessel}}{{$s := .D.Card.State}}
+<div class="page-head"><h1>{{$v.Code}} {{$v.Name}} {{template "vstate" $s.Kind}}</h1>
+<div class="actions">
+{{if and (can $ "operator") $v.Active}}
+{{if or (eq $s.Kind "dirty") (eq $s.Kind "expired") (eq $s.Kind "clean")}}<a class="button" href="/cleanings/new?vessel={{$v.ID}}">Start cleaning</a><a class="button ghost" href="/batches/new?vessel={{$v.ID}}">Start batch</a>{{end}}
+{{end}}
+{{if or (eq $s.Kind "cleaning") (eq $s.Kind "review")}}<a class="button" href="/cleanings/{{$s.Cleaning.ID}}">Open cleaning {{$s.Cleaning.ID}}</a>{{end}}
+{{if can $ "supervisor"}}<a class="button ghost" href="/vessels/{{$v.ID}}/edit">Edit</a>{{end}}
+</div></div>
+<div class="grid two">
+<section class="card"><h2>Now</h2><dl class="facts">
+{{if eq $s.Kind "in_use"}}<dt>Batch</dt><dd>{{$s.Batch.Number}}, {{.D.Card.Product.Label}}</dd>{{else if $s.Batch.ID}}<dt>Last batch</dt><dd>{{$s.Batch.Number}}, {{.D.Card.Product.Label}}, ended {{datetime $s.Batch.EndedAt}}</dd>{{end}}
+{{if or (eq $s.Kind "clean") (eq $s.Kind "expired")}}<dt>Cleaned by</dt><dd><a href="/cleanings/{{$s.Cleaning.ID}}">Cleaning {{$s.Cleaning.ID}}</a>, level {{template "level" $s.Cleaning.Level}}</dd>
+<dt>Clean until</dt><dd>{{if .D.Card.Limited}}{{datetime $s.Until}}{{if .D.Card.Over}} <span class="late">over since {{dur .D.Card.Past}}</span>{{end}}{{else}}no limit{{end}}</dd>
+{{else if eq $s.Kind "dirty"}}<dt>Dirty since</dt><dd>{{if $s.Since.IsZero}}the start of this log{{else}}{{datetime $s.Since}}{{end}}</dd>{{if .D.Card.Limited}}<dt>Clean before</dt><dd>{{datetime $s.Until}}{{if .D.Card.Over}} <span class="late">over since {{dur .D.Card.Past}}</span>{{end}}</dd>{{end}}
+{{else}}<dt>Since</dt><dd>{{datetime $s.Since}}</dd>{{end}}
+<dt>Kind</dt><dd>{{template "kind" $v.Kind}}{{if $v.Area}}, {{$v.Area}}{{end}}</dd>
+{{if $v.Skid}}<dt>CIP unit</dt><dd>{{$v.Skid}}</dd>{{end}}
+{{if $v.MinFlow}}<dt>Minimum flow</dt><dd>{{num $v.MinFlow}} m³/h{{if $v.Velocity}} = {{num $v.Velocity}} m/s in the {{num $v.PipeMM}} mm pipe{{end}}</dd>{{end}}
+<dt>Hold times</dt><dd>clean {{if $v.CleanHoldHours}}{{num $v.CleanHoldHours}} h{{else}}no limit{{end}}, dirty {{if $v.DirtyHoldHours}}{{num $v.DirtyHoldHours}} h{{else}}no limit{{end}}</dd>
+</dl>
+{{if and (eq $s.Kind "in_use") (can $ "operator")}}
+<form method="post" action="/batches/{{$s.Batch.ID}}/end" class="inline spaced">{{csrf $}}<div class="field"><label for="ended_at">Emptied at (empty = now)</label><input id="ended_at" type="datetime-local" name="ended_at"></div><button type="submit">Finish batch</button></form>
+{{end}}
+</section>
+<section class="card"><h2>What may go in next?</h2>
+<form method="get" class="inline">{{choose .D.F "product" "Product" .D.Options "required"}}<button type="submit">Check</button></form>
+{{if .D.Asked}}{{$g := .D.Gate}}
+<div class="answer {{if $g.OK}}yes{{else}}no{{end}}">
+{{if $g.OK}}<strong>{{.D.Product.Code}} may start.</strong> {{if $g.Need}}Level {{template "level" $g.Need}} was needed and is proven by <a href="/cleanings/{{$g.Evidence.ID}}">cleaning {{$g.Evidence.ID}}</a>.{{else}}No cleaning is needed between these batches.{{end}}
+{{else}}<strong>{{.D.Product.Code}} may not start.</strong><ul>{{range $g.Reasons}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</div>
+{{if and $g.OK (can $ "operator")}}<p><a class="button" href="/batches/new?vessel={{$v.ID}}&amp;product={{.D.Product.ID}}">Start batch</a></p>{{end}}
+{{else}}<p class="hint">The answer uses the product before, the changeover rules, the released cleanings and the hold times.</p>{{end}}
+</section>
+</div>
+<h2>Timeline</h2>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Start</th><th>End</th><th>What</th><th>Result</th></tr></thead>
+<tbody>{{range .D.Items}}<tr class="ev-{{.Kind}}"><td data-label="Start">{{datetime .At}}</td><td data-label="End">{{if eq .Kind "opening"}}–{{else}}{{datetime .End}}{{end}}</td>
+{{if eq .Kind "batch"}}<td data-label="What"><span>Batch <strong>{{.Batch.Number}}</strong>, {{.Product.Label}}{{if .Batch.Exception}}<br><span class="hint">Exception by {{.Batch.ExceptionBy}}: {{.Batch.Exception}}</span>{{end}}{{if .Batch.Void}}<br><span class="hint">Void: {{.Batch.VoidReason}}</span>{{end}}</span></td><td data-label="Result"><span>{{template "verdict" .Verdict}}{{if .Batch.EvidenceID}} <a href="/cleanings/{{.Batch.EvidenceID}}">cleaning {{.Batch.EvidenceID}}</a>{{end}}
+{{if and (eq .Batch.ID $s.Batch.ID) (not .Batch.Void) (can $ "supervisor")}}<details class="no-print"><summary>Entered by mistake?</summary><form method="post" action="/batches/{{.Batch.ID}}/void" data-confirm="Make batch {{.Batch.Number}} void?">{{csrf $}}<div class="field"><label for="void-reason">Reason</label><input id="void-reason" name="reason" required maxlength="300"></div><button class="danger" type="submit">Make void</button></form></details>{{end}}</span></td>
+{{else if eq .Kind "cleaning"}}<td data-label="What"><span><a href="/cleanings/{{.Cleaning.ID}}">Cleaning {{.Cleaning.ID}}</a>, {{.Cleaning.Program}}</span></td><td data-label="Result"><span>{{template "cstate" .Cleaning}} {{template "level" .Cleaning.Level}}</span></td>
+{{else}}<td data-label="What"><span>Vessel opened: {{.Opening.Reason}}</span></td><td data-label="Result">{{badge "muted" "Clean status ended"}}</td>{{end}}</tr>
+{{else}}<tr><td colspan="4" class="empty">Nothing recorded yet.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{if and (can $ "operator") (or (eq $s.Kind "dirty") (eq $s.Kind "expired") (eq $s.Kind "clean"))}}
+<form method="post" action="/vessels/{{$v.ID}}/open" class="card no-print"><h2>Vessel opened or soiled outside production</h2>{{csrf $}}
+<div class="form-grid"><div class="field"><label for="open-at">Time (empty = now)</label><input id="open-at" type="datetime-local" name="at"></div><div class="field"><label for="open-reason">Reason, e.g. agitator seal changed</label><input id="open-reason" name="reason" required maxlength="200"></div></div>
+<button class="ghost" type="submit">Record</button> <span class="hint">Cleanings before this time no longer count.</span></form>
+{{end}}
+{{template "history" .D.History}}
+{{end}}

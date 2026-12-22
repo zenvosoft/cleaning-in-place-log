@@ -1,0 +1,23 @@
+{{define "content"}}
+<h1>Reports</h1>
+<form method="get" class="filters">{{input .D.F "from" "From" "date" "required"}}{{input .D.F "to" "To (included)" "date" "required"}}<button type="submit">Show</button></form>
+{{if .D.F.OK}}{{$r := .D.Report}}
+<div class="stats">
+<div class="stat"><strong>{{if $r.Changes}}{{pct $r.Coverage}}{{else}}–{{end}}</strong><span><a href="{{.D.Proof}}">Batches with valid proof</a></span></div>
+<div class="stat"><strong>{{if $r.Total.Done}}{{pct $r.Total.Rate}}{{else}}–{{end}}</strong><span>Right first time</span></div>
+<div class="stat"><strong>{{$r.Total.Done}}</strong><span>Cleanings decided</span></div>
+<div class="stat"><strong>{{num $r.Total.Volume}} m³</strong><span>Liquid moved</span></div>
+<div class="stat"><strong>{{num $r.Total.Extra}} min</strong><span>Longer than the steps need</span></div>
+</div>
+<p class="hint">Batches with valid proof = proven ({{index $r.Proof "proven"}}) ÷ batches that needed a cleaning ({{$r.Changes}}) × 100. Not counted: {{index $r.Proof "allowed"}} batches that needed none. Without proof: {{index $r.Proof "exception"}} by exception, {{index $r.Proof "lost"}} withdrawn.<br>
+Right first time = released without a finding, not withdrawn and not a repeat ({{$r.Total.First}}) ÷ cleanings decided ({{$r.Total.Done}}) × 100. Of these, {{$r.Deviation}} released with deviation, {{$r.Failed}} failed, {{$r.Aborted}} aborted, {{$r.Withdrawn}} withdrawn.</p>
+<h2>By vessel</h2>{{template "groups" $r.Vessels}}
+<h2>By program</h2>{{template "groups" $r.Programs}}
+<p class="hint">Time over = average duration − sum of the required step times. It contains filling, heating, draining and waiting. Aborted runs are left out of the times.</p>
+<section class="card"><h2>Most frequent findings</h2>{{bars .D.Findings}}</section>
+{{end}}
+{{end}}
+{{define "groups"}}<div class="table-wrap"><table class="stack">
+<thead><tr><th>Name</th><th class="num">Cleanings</th><th class="num">Right first time</th><th class="num">Average duration</th><th class="num">Steps need</th><th class="num">Time over</th><th class="num">Liquid</th></tr></thead>
+<tbody>{{range .}}<tr><td data-label="Name">{{.Label}}</td><td class="num" data-label="Cleanings">{{.Done}}</td><td class="num" data-label="Right first time">{{pct .Rate}}</td><td class="num" data-label="Average duration">{{num .Minutes}} min</td><td class="num" data-label="Steps need">{{num .Planned}} min</td><td class="num" data-label="Time over">{{num .Over}} min</td><td class="num" data-label="Liquid">{{num .Volume}} m³</td></tr>
+{{else}}<tr><td colspan="7" class="empty">No decided cleanings in this period.</td></tr>{{end}}</tbody></table></div>{{end}}

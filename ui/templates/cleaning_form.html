@@ -1,0 +1,13 @@
+{{define "content"}}
+<h1>Start cleaning</h1>
+<form method="post" class="card" action="/cleanings/new">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{choose .D.F "vessel_id" "Vessel" .D.Vessels "required"}}
+{{choose .D.F "program_id" "Program" .D.Programs "required"}}
+{{input .D.F "started_at" "Start (empty = now)" "datetime-local"}}
+</div>
+{{if not .D.Programs}}<p class="hint">There is no approved program for this vessel. A quality reviewer writes one under <a href="/programs">Programs</a> and another one approves it.</p>{{end}}
+<div class="actions"><button type="submit">Start</button><a class="button ghost" href="/dashboard">Cancel</a></div>
+</form>
+{{end}}

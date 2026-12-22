@@ -1,0 +1,9 @@
+{{define "content"}}
+<div class="page-head"><h1>Programs</h1>{{if can $ "supervisor"}}<a class="button" href="/programs/new">Add program</a>{{end}}</div>
+<form method="get" class="filters"><select name="status" aria-label="Status"><option value="">All versions</option><option value="approved"{{if eq .D.Status "approved"}} selected{{end}}>Approved</option><option value="draft"{{if eq .D.Status "draft"}} selected{{end}}>Drafts</option><option value="retired"{{if eq .D.Status "retired"}} selected{{end}}>Retired</option></select><button type="submit">Filter</button></form>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Program</th><th class="num">Version</th><th>Level</th><th>Written for</th><th class="num">Steps</th><th class="num">Minutes</th><th>Status</th></tr></thead>
+<tbody>{{range .D.Programs}}<tr><td data-label="Program"><span><a href="/programs/{{.ID}}">{{.Code}}</a> {{.Name}}</span></td><td class="num" data-label="Version">{{.Version}}</td><td data-label="Level">{{template "level" .Level}}</td><td data-label="Written for">{{template "kind" .Kind}}</td><td class="num" data-label="Steps">{{len .Steps}}</td><td class="num" data-label="Minutes">{{num .Minutes}}</td><td data-label="Status">{{template "pstate" .Status}}</td></tr>
+{{else}}<tr><td colspan="7" class="empty">No programs found.</td></tr>{{end}}</tbody></table></div>
+{{pager .D.Pager}}
+{{end}}

@@ -1,0 +1,19 @@
+{{define "vstate"}}{{if eq . "in_use"}}{{badge "info" "In use"}}{{else if eq . "cleaning"}}{{badge "info" "Cleaning"}}{{else if eq . "review"}}{{badge "warn" "Waiting for review"}}{{else if eq . "clean"}}{{badge "good" "Clean"}}{{else if eq . "expired"}}{{badge "bad" "Clean status expired"}}{{else}}{{badge "bad" "Dirty"}}{{end}}{{end}}
+
+{{define "cstate"}}{{if eq .State "running"}}{{badge "info" "Running"}}{{else if eq .State "review"}}{{badge "warn" "Waiting for review"}}{{else if eq .State "released"}}{{if .Deviation}}{{badge "warn" "Released with deviation"}}{{else}}{{badge "good" "Released"}}{{end}}{{else if eq .State "failed"}}{{badge "bad" "Failed"}}{{else if eq .State "aborted"}}{{badge "muted" "Aborted"}}{{else}}{{badge "bad" "Withdrawn"}}{{end}}{{end}}
+
+{{define "pstate"}}{{if eq . "approved"}}{{badge "good" "Approved"}}{{else if eq . "draft"}}{{badge "warn" "Draft"}}{{else}}{{badge "muted" "Retired"}}{{end}}{{end}}
+
+{{define "level"}}<span class="level l{{.}}">{{if eq . 0}}No cleaning{{else if eq . 1}}Rinse{{else if eq . 2}}Wash{{else}}Full{{end}}</span>{{end}}
+
+{{define "kind"}}{{if eq . "any"}}Every vessel{{else if eq . "tank"}}Tank or reactor{{else if eq . "line"}}Pipe line{{else if eq . "filler"}}Filler{{else}}Other{{end}}{{end}}
+
+{{define "verdict"}}{{if eq . "proven"}}{{badge "good" "Cleaning proven"}}{{else if eq . "allowed"}}{{badge "muted" "No cleaning needed"}}{{else if eq . "exception"}}{{badge "bad" "Started by exception"}}{{else if eq . "lost"}}{{badge "bad" "Proof withdrawn"}}{{else}}{{badge "muted" "Void"}}{{end}}{{end}}
+
+{{define "history"}}
+<h2>History</h2>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+<tbody>{{range .}}<tr><td data-label="When">{{datetime .CreatedAt}}</td><td data-label="Who">{{.Actor}}</td><td data-label="Action">{{.Action}}</td><td data-label="Detail">{{.Detail}}</td></tr>
+{{else}}<tr><td colspan="4" class="empty">No history.</td></tr>{{end}}</tbody></table></div>
+{{end}}

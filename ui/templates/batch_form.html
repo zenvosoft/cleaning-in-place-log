@@ -1,0 +1,15 @@
+{{define "content"}}
+<h1>Start batch</h1>
+<form method="post" class="card" action="/batches/new">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "number" "Batch number" "text" "required" "maxlength=40"}}
+{{choose .D.F "vessel_id" "Vessel" .D.Vessels "required"}}
+{{choose .D.F "product_id" "Product" .D.Products "required"}}
+{{input .D.F "started_at" "Start (empty = now)" "datetime-local"}}
+</div>
+{{if can $ "supervisor"}}{{input .D.F "exception" "Only if the vessel is not proven clean: reason to start anyway" "text" "maxlength=500"}}{{end}}
+<p class="hint">The start is refused if the vessel was not cleaned to the level that this change of product needs, or if the clean status has expired.</p>
+<div class="actions"><button type="submit">Start</button><a class="button ghost" href="/dashboard">Cancel</a></div>
+</form>
+{{end}}

@@ -1,0 +1,9 @@
+{{define "content"}}
+<h1>{{if .D.New}}Add product family{{else}}Edit product family{{end}}</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+{{input .D.F "name" "Name" "text" "required" "maxlength=40"}}
+{{input .D.F "note" "What makes its residue special" "text" "maxlength=300"}}
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/products">Cancel</a></div>
+</form>
+{{end}}

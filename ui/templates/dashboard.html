@@ -1,0 +1,37 @@
+{{define "content"}}
+<div class="page-head"><h1>Vessel board</h1>
+{{if can $ "operator"}}<div class="actions"><a class="button" href="/cleanings/new">Start cleaning</a><a class="button ghost" href="/batches/new">Start batch</a></div>{{end}}</div>
+<div id="live" data-refresh="30">
+<div class="stats">
+<div class="stat good"><strong>{{index .D.Counts "clean"}}</strong><span>Vessels clean</span></div>
+<div class="stat"><strong>{{index .D.Counts "in_use"}}</strong><span>In use</span></div>
+<div class="stat"><strong>{{index .D.Counts "cleaning"}}</strong><span>Being cleaned</span></div>
+<div class="stat{{if .D.Review}} warn{{end}}"><strong>{{len .D.Review}}</strong><span><a href="/cleanings?state=review">Waiting for review</a></span></div>
+<div class="stat{{if or (index .D.Counts "dirty") (index .D.Counts "expired")}} bad{{end}}"><strong>{{index .D.Counts "dirty"}}{{if index .D.Counts "expired"}} + {{index .D.Counts "expired"}}{{end}}</strong><span>Dirty{{if index .D.Counts "expired"}} + expired{{end}}</span></div>
+</div>
+{{if .D.Cards}}<div class="board">
+{{range .D.Cards}}{{$s := .State}}<a class="vessel {{$s.Kind}}" href="/vessels/{{.Vessel.ID}}">
+<span class="vessel-top"><strong>{{.Vessel.Code}}</strong>{{template "vstate" $s.Kind}}</span>
+<span class="vessel-name">{{.Vessel.Name}}</span>
+{{if eq $s.Kind "in_use"}}<span>Batch {{$s.Batch.Number}}, {{.Product.Code}}</span><span class="hint">since {{datetime $s.Since}}</span>
+{{else if eq $s.Kind "cleaning"}}<span>{{$s.Cleaning.Program}}</span><span class="progress"><span style="width:{{printf "%.0f" .Percent}}%"></span></span><span class="hint">started {{ago $s.Since}}, needs {{dur $s.Cleaning.Planned}}</span>
+{{else if eq $s.Kind "review"}}<span>{{$s.Cleaning.Program}}</span><span class="hint">finished {{ago $s.Since}}</span>
+{{else if eq $s.Kind "clean"}}<span>Level {{template "level" $s.Cleaning.Level}}</span><span class="{{if .Soon}}soon{{else}}hint{{end}}">{{if .Limited}}{{dur .Left}} left{{else}}no time limit{{end}}</span>
+{{else if eq $s.Kind "expired"}}<span>Level {{template "level" $s.Cleaning.Level}}</span><span class="late">expired {{dur .Past}} ago</span>
+{{else}}<span>{{if $s.Batch.ID}}after {{$s.Batch.Number}}, {{.Product.Code}}{{else}}no batch yet{{end}}</span><span class="{{if .Over}}late{{else if .Soon}}soon{{else}}hint{{end}}">{{if .Over}}should have been cleaned {{dur .Past}} ago{{else if .Limited}}clean within {{dur .Left}}{{else if not $s.Since.IsZero}}dirty since {{datetime $s.Since}}{{else}}needs a first cleaning{{end}}</span>{{end}}
+</a>{{end}}
+</div>{{else}}<p class="card empty">No vessels yet. Add product families, products, vessels and an approved program to begin.</p>{{end}}
+<div class="grid two">
+<section class="card"><h2>Waiting for review</h2>
+{{if .D.Review}}<table><thead><tr><th>Cleaning</th><th>Vessel</th><th>Finished</th></tr></thead><tbody>
+{{range .D.Review}}<tr><td><a href="/cleanings/{{.ID}}">{{.ID}}</a> {{.Program}}</td><td>{{.Vessel.Code}}</td><td>{{ago .EndedAt}}</td></tr>{{end}}</tbody></table>{{else}}<p class="empty">Nothing to review.</p>{{end}}</section>
+<section class="card"><h2>Late results still open</h2>
+{{if .D.Late}}<table><thead><tr><th>Cleaning</th><th>Vessel</th><th>Result</th></tr></thead><tbody>
+{{range .D.Late}}<tr><td><a href="/cleanings/{{.ID}}">{{.ID}}</a></td><td>{{.Vessel.Code}}</td><td>{{join .Open ", "}}</td></tr>{{end}}</tbody></table>{{else}}<p class="empty">No results are missing.</p>{{end}}</section>
+<section class="card"><h2>Batches without proof, last 30 days</h2>
+{{if .D.Exceptions}}<table><thead><tr><th>Batch</th><th>Vessel</th><th>Proof</th></tr></thead><tbody>
+{{range .D.Exceptions}}<tr><td>{{.Batch.Number}}</td><td><a href="/vessels/{{.Vessel.ID}}">{{.Vessel.Code}}</a></td><td>{{template "verdict" .Verdict}}</td></tr>{{end}}</tbody></table>{{else}}<p class="empty">None.</p>{{end}}
+<p class="hint">{{.D.Proven}} of {{.D.Changes}} batches that needed a cleaning have valid proof.</p></section>
+</div>
+</div>
+{{end}}

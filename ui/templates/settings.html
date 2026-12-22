@@ -1,0 +1,22 @@
+{{define "content"}}
+<h1>Site rules</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<h2>Cleaning needed between batches</h2>
+<div class="form-grid">
+{{choose .D.F "same_product" "Same product again" .D.Levels "required"}}
+{{choose .D.F "same_family" "Other product, same family" .D.Levels "required"}}
+{{choose .D.F "other_family" "Other family, and first use" .D.Wash "required"}}
+{{choose .D.F "after_opening" "After the vessel was opened" .D.Wash "required"}}
+{{input .D.F "campaign_batches" "Batches in a row without cleaning (0 = no limit)" "number" "required" "min=0" "max=1000"}}
+{{choose .D.F "campaign_level" "Cleaning due after that, or when the dirty hold is over" .D.Wash "required"}}
+</div>
+<h2>Evaluation and release</h2>
+<div class="form-grid">
+{{input .D.F "max_gap_seconds" "Longest gap between two trace values, seconds" "number" "required" "min=1" "max=3600"}}
+</div>
+{{checkbox .D.F "second_person" "The person who ran a cleaning cannot release it"}}
+<p class="hint">These levels are starting values, not a recommendation. Set them from your own cleaning validation and hazard analysis. A longer gap in a trace does not count as contact time.</p>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/rules">Cancel</a></div>
+</form>
+{{end}}

@@ -1,0 +1,60 @@
+{{define "content"}}
+{{$c := .D}}{{$open := or (eq $c.State "running") (eq $c.State "review")}}
+<div class="page-head"><h1>Cleaning {{$c.ID}}, {{$c.Vessel.Code}} {{template "cstate" $c.Cleaning}}</h1>
+<div class="actions"><button class="ghost" type="button" data-print>Print</button></div></div>
+<section class="card"><dl class="facts">
+<dt>Vessel</dt><dd><a href="/vessels/{{$c.Vessel.ID}}">{{$c.Vessel.Label}}</a></dd>
+<dt>Program</dt><dd><a href="/programs/{{$c.ProgramID}}">{{$c.Program}}</a>, level {{template "level" $c.Level}}</dd>
+<dt>Batch before</dt><dd>{{if $c.Before.ID}}{{$c.Before.Number}}, {{$c.Product.Label}}, ended {{datetime $c.Before.EndedAt}}{{else}}none in this log{{end}}</dd>
+<dt>Run</dt><dd>{{datetime $c.StartedAt}} to {{datetime $c.EndedAt}}, {{dur $c.Duration}} (steps need {{dur $c.Planned}}), by {{$c.Operator}}</dd>
+{{if $c.Dirty}}<dt>Dirty before</dt><dd>{{num $c.Dirty}} h{{if $c.DirtyMax}} of {{num $c.DirtyMax}} h allowed{{end}}</dd>{{end}}
+{{if $c.Volume}}<dt>Liquid moved</dt><dd>{{num $c.Volume}} m³ <span class="hint">= average flow × minutes ÷ 60, all steps</span></dd>{{end}}
+{{if $c.DecidedBy}}<dt>Decided</dt><dd>by {{$c.DecidedBy}}, {{datetime $c.DecidedAt}}</dd>{{end}}
+{{if not $c.Hold.IsZero}}<dt>Clean until</dt><dd>{{datetime $c.Hold}}, unless the vessel is used or opened</dd>{{end}}
+{{if $c.Deviation}}<dt>Released because</dt><dd>{{$c.Deviation}}</dd>{{end}}
+{{if $c.Reason}}<dt>Reason</dt><dd>{{$c.Reason}}</dd>{{end}}
+</dl></section>
+{{if $c.Affected}}<section class="card alarm"><h2>Batches that relied on this cleaning</h2><table class="stack"><thead><tr><th>Batch</th><th>Product</th><th>Start</th><th>End</th></tr></thead><tbody>
+{{range $c.Affected}}<tr><td data-label="Batch">{{.Batch.Number}}</td><td data-label="Product">{{.Product.Label}}</td><td data-label="Start">{{datetime .Batch.StartedAt}}</td><td data-label="End">{{datetime .Batch.EndedAt}}</td></tr>{{end}}</tbody></table>
+<p class="hint">Decide what happens to them in your own quality system. This log does not block them.</p></section>{{else if eq $c.State "withdrawn"}}<p class="flash">No batch started in this vessel on the strength of this cleaning.</p>{{end}}
+{{if $c.Findings}}<section class="card {{if $open}}findings{{end}}"><h2>{{if $open}}Still in the way of a clean release{{else}}Findings at the decision{{end}} ({{len $c.Findings}})</h2><ul>{{range $c.Findings}}<li>{{.}}</li>{{end}}</ul></section>
+{{else if eq $c.State "review"}}<p class="flash ok">All steps and checks passed. The vessel can be released.</p>{{end}}
+<h2>Steps</h2>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Step</th><th>Must reach</th><th>Recorded</th><th>Result</th></tr></thead>
+<tbody>{{range $c.Steps}}<tr><td data-label="Step"><span>{{.Spec.Seq}} {{.Spec.Name}}</span></td>
+<td data-label="Must reach"><span>{{.Spec.Limits}}{{if gt .Flow .Spec.FlowMin}}<br><span class="hint">this vessel needs {{num .Flow}} m³/h</span>{{end}}</span></td>
+<td data-label="Recorded"><span>{{if .Done}}{{.Result.Summary}} <span class="hint">({{if eq .Result.Source "trace"}}recorder{{else}}by {{.Result.By}}{{end}})</span>{{if .Result.Note}}<br><span class="hint">{{.Result.Note}}</span>{{end}}{{else}}–{{end}}</span></td>
+<td data-label="Result"><span>{{if not .Done}}{{badge "muted" "Open"}}{{else if .Problems}}{{badge "bad" "Outside limits"}}{{else}}{{badge "good" "Passed"}}{{end}}
+{{if and $open (can $ "operator")}} <a href="/cleanings/{{$c.ID}}/steps/{{.Spec.Seq}}">{{if .Done}}Change{{else}}Record{{end}}</a>{{end}}</span></td></tr>{{end}}</tbody></table></div>
+{{if $c.Chart.Panels}}<section class="card"><h2>Recorder trace, {{$c.Samples}} values</h2>
+<div class="chart">{{range $c.Chart.Panels}}<figure><figcaption>{{.Name}}, {{.Unit}} <span class="hint">top of the scale {{.Top}}</span></figcaption>
+<svg viewBox="0 0 760 90" preserveAspectRatio="none" role="img" aria-label="{{.Name}} over time">
+{{range $c.Chart.Bands}}<rect x="{{.X}}" y="0" width="{{.W}}" height="90" class="{{if .Odd}}odd{{else}}even{{end}}"/>{{end}}
+{{range .Lines}}<polyline points="{{.}}"/>{{end}}</svg></figure>{{end}}
+<div class="bands">{{range $c.Chart.Bands}}<span style="flex:{{printf "%.1f" .W}} 1 0" class="{{if .Odd}}odd{{else}}even{{end}}">{{.Step}}</span>{{end}}</div>
+<p class="hint between"><span>{{clock $c.Chart.Start}}</span><span>number = step</span><span>{{clock $c.Chart.End}}</span></p></div></section>{{end}}
+<h2>Checks</h2>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Check</th><th>Where</th><th>Accepted</th><th>Result</th></tr></thead>
+<tbody>{{range $c.Checks}}{{$k := .}}<tr><td data-label="Check"><span>{{.Spec.Name}}{{if .Spec.Late}} <span class="hint">may follow later</span>{{end}}</span></td><td data-label="Where">{{.Spec.Point}}</td><td data-label="Accepted">{{.Spec.Demand}}</td>
+<td data-label="Result"><span>{{range $i, $r := .Results}}{{if $i}}<br>{{end}}{{if $r.Pass}}{{badge "good" "Passed"}}{{else}}{{badge "bad" "Failed"}}{{end}} {{if $k.Spec.Numeric}}{{num $r.Value}} {{$k.Spec.Unit}}, {{end}}{{$r.By}} {{datetime $r.At}}{{if $r.Note}}, {{$r.Note}}{{end}}{{if $i}} <span class="hint">earlier</span>{{end}}{{else}}{{badge "muted" "Open"}}{{end}}
+{{if and (can $ "operator") (or (eq $c.State "review") (and (eq $c.State "released") .Spec.Late))}} <a href="/cleanings/{{$c.ID}}/checks/{{.Spec.Seq}}">{{if .Results}}Repeat{{else}}Record{{end}}</a>{{end}}</span></td></tr>
+{{else}}<tr><td colspan="4" class="empty">The program has no checks.</td></tr>{{end}}</tbody></table></div>
+<div class="grid two no-print">
+{{if and $open (can $ "operator")}}
+{{if eq $c.State "running"}}<form method="post" action="/cleanings/{{$c.ID}}/finish" class="card"><h2>Finish the run</h2>{{csrf $}}<div class="field"><label for="ended_at">End (empty = now)</label><input id="ended_at" type="datetime-local" name="ended_at"></div><button type="submit">Finish</button></form>{{end}}
+<form method="post" action="/cleanings/{{$c.ID}}/trace" enctype="multipart/form-data" class="card"><h2>Import a recorder file</h2>{{csrf $}}
+<div class="field"><label for="file">CSV file</label><input id="file" type="file" name="file" accept=".csv,.txt,text/csv"></div>
+<div class="field"><label for="text">or paste the lines</label><textarea id="text" name="text" rows="3" placeholder="time,step,temperature,conductivity,flow"></textarea></div>
+<button type="submit">Import</button><p class="hint">Columns: time, step, temperature (°C), conductivity (mS/cm), flow (m³/h). A new import replaces the trace of this cleaning, and measured steps replace typed values.</p></form>
+{{end}}
+{{if and (eq $c.State "review") (can $ "supervisor")}}
+<form method="post" action="/cleanings/{{$c.ID}}/release" class="card"><h2>Release the vessel</h2>{{csrf $}}{{if $c.Findings}}<div class="field"><label for="deviation">Why it is clean in spite of the findings</label><input id="deviation" name="deviation" required maxlength="500"></div><button type="submit">Release with deviation</button>{{else}}<button type="submit">Release as clean</button>{{end}}</form>
+<form method="post" action="/cleanings/{{$c.ID}}/fail" class="card"><h2>Fail the cleaning</h2>{{csrf $}}<div class="field"><label for="fail-reason">Reason</label><input id="fail-reason" name="reason" required maxlength="500"></div><button class="danger" type="submit">Fail, clean again</button></form>
+{{end}}
+{{if and (eq $c.State "running") (can $ "operator")}}<form method="post" action="/cleanings/{{$c.ID}}/abort" class="card" data-confirm="Abort this cleaning?"><h2>Abort the run</h2>{{csrf $}}<div class="field"><label for="abort-reason">Reason</label><input id="abort-reason" name="reason" required maxlength="500"></div><button class="danger" type="submit">Abort</button></form>{{end}}
+{{if and (eq $c.State "released") (can $ "supervisor")}}<form method="post" action="/cleanings/{{$c.ID}}/withdraw" class="card" data-confirm="Withdraw this release?"><h2>Withdraw the release</h2>{{csrf $}}<div class="field"><label for="withdraw-reason">Reason</label><input id="withdraw-reason" name="reason" required maxlength="500"></div><button class="danger" type="submit">Withdraw</button></form>{{end}}
+</div>
+{{template "history" $c.History}}
+{{end}}

@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="page-head"><h1>Changeover rules</h1>{{if can $ "supervisor"}}<a class="button ghost" href="/settings">Site rules</a>{{end}}</div>
+{{$set := .D.Set}}
+<section class="card"><h2>Defaults</h2><dl class="facts">
+<dt>Same product again</dt><dd>{{template "level" $set.SameProduct}}{{if $set.CampaignBatches}}, but {{template "level" $set.CampaignLevel}} after {{$set.CampaignBatches}} batches in a row{{end}}</dd>
+<dt>Other product, same family</dt><dd>{{template "level" $set.SameFamily}}</dd>
+<dt>Other family</dt><dd>{{template "level" $set.OtherFamily}}</dd>
+<dt>After opening the vessel</dt><dd>{{template "level" $set.AfterOpening}}</dd>
+</dl><p class="hint">A higher level always satisfies a lower one. If a batch started by exception, the product before it still counts for the next change.</p></section>
+{{if .D.Rows}}
+<form method="post">{{csrf $}}
+<h2>Family to family</h2>
+<div class="table-wrap"><table class="matrix">
+<thead><tr><th>From, down. To, across.</th>{{range .D.Families}}<th>{{.Name}}</th>{{end}}</tr></thead>
+<tbody>{{$levels := .D.Levels}}{{range .D.Rows}}<tr><th scope="row">{{.Family.Name}}</th>{{range .Cells}}<td>
+{{if can $ "supervisor"}}{{$c := .}}<select name="{{.Name}}" aria-label="{{.Label}}"><option value="">Default: {{.Default}}</option>{{range $levels}}<option value="{{.Value}}"{{if eq .Value $c.Value}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+{{else}}{{.Text}}{{if .Own}} *{{end}}{{end}}</td>{{end}}</tr>{{end}}</tbody></table></div>
+{{if can $ "supervisor"}}<button type="submit">Save rules</button>{{else}}<p class="hint">* set for this change</p>{{end}}
+</form>
+{{else}}<p class="card empty">Add product families first.</p>{{end}}
+{{end}}

@@ -1,0 +1,14 @@
+{{define "content"}}
+<h1>{{if .D.New}}Add product{{else}}Edit product{{end}}</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "code" "Code" "text" "required" "maxlength=30"}}
+{{input .D.F "name" "Name" "text" "required" "maxlength=80"}}
+{{choose .D.F "family_id" "Family" .D.Families "required"}}
+</div>
+{{if not .D.New}}{{checkbox .D.F "active" "Active"}}{{end}}
+{{if not .D.Families}}<p class="hint">There is no family yet. <a href="/families/new">Add one first.</a></p>{{end}}
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="/products">Cancel</a></div>
+</form>
+{{end}}

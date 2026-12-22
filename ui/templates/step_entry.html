@@ -1,0 +1,24 @@
+{{define "content"}}
+{{$s := .D.Step.Spec}}
+<h1>Step {{$s.Seq}} {{$s.Name}}</h1>
+<p>Cleaning {{.D.View.ID}}, {{.D.View.Vessel.Label}}</p>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<p><strong>Must reach:</strong> {{$s.Limits}}{{if gt .D.Step.Flow $s.FlowMin}}. This vessel needs {{num .D.Step.Flow}} m³/h{{end}}</p>
+{{if .D.Traced}}<p class="flash">Measured by the recorder: {{.D.Step.Result.Summary}}. Only the remarks can be changed.</p>{{end}}
+<div class="form-grid">
+{{if not .D.Traced}}
+{{input .D.F "minutes" "Duration, minutes" "number" "required" "min=0" "step=any"}}
+{{if $s.TempMin}}{{input .D.F "temp_low" "Lowest temperature, °C" "number" "required" "min=0" "step=any"}}{{end}}
+{{if $s.TempMax}}{{input .D.F "temp_high" "Highest temperature, °C" "number" "required" "min=0" "step=any"}}{{end}}
+{{if $s.CondMin}}{{input .D.F "cond_low" "Lowest conductivity, mS/cm" "number" "required" "min=0" "step=any"}}{{end}}
+{{if .D.AskCondHigh}}{{input .D.F "cond_high" "Highest conductivity, mS/cm" "number" "required" "min=0" "step=any"}}{{end}}
+{{if .D.AskEnd}}{{input .D.F "cond_end" "Conductivity at the end, mS/cm" "number" "required" "min=0" "step=any"}}{{end}}
+{{if $s.FlowMin}}{{input .D.F "flow_low" "Lowest flow, m³/h" "number" "required" "min=0" "step=any"}}{{end}}
+{{end}}
+{{if .D.AskLot}}{{input .D.F "chem_lot" "Lot of the chemical" "text" "maxlength=60"}}{{end}}
+</div>
+{{input .D.F "note" "Note (needed when a value is outside the limits)" "text" "maxlength=500"}}
+<div class="actions"><button class="big" type="submit">Save</button><a class="button ghost" href="/cleanings/{{.D.View.ID}}">Cancel</a></div>
+</form>
+{{end}}

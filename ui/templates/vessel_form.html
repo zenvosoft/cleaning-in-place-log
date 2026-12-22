@@ -1,0 +1,20 @@
+{{define "content"}}
+<h1>{{if .D.New}}Add vessel{{else}}Edit vessel{{end}}</h1>
+<form method="post" class="card">
+{{csrf $}}{{formerror .D.F}}
+<div class="form-grid">
+{{input .D.F "code" "Code" "text" "required" "maxlength=20"}}
+{{input .D.F "name" "Name" "text" "required" "maxlength=80"}}
+{{choose .D.F "kind" "Kind" .D.Kinds "required"}}
+{{input .D.F "area" "Area" "text" "maxlength=60"}}
+{{input .D.F "skid" "CIP unit that serves it" "text" "maxlength=40"}}
+{{input .D.F "min_flow" "Minimum flow, m³/h" "number" "min=0.01" "step=any"}}
+{{input .D.F "pipe_mm" "Widest pipe, inner diameter in mm" "number" "min=1" "step=any"}}
+{{input .D.F "clean_hold_hours" "Stays clean for, hours" "number" "min=0.1" "step=any"}}
+{{input .D.F "dirty_hold_hours" "Must be cleaned within, hours" "number" "min=0.1" "step=any"}}
+</div>
+{{if not .D.New}}{{checkbox .D.F "active" "In service"}}{{end}}
+<p class="hint">Vessels with the same CIP unit cannot be cleaned at the same time. The minimum flow applies to every program step that checks the flow, if it is higher than the value of the step. Leave a hold time empty if there is no limit.</p>
+<div class="actions"><button type="submit">Save</button><a class="button ghost" href="{{.D.Back}}">Cancel</a></div>
+</form>
+{{end}}

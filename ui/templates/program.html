@@ -1,0 +1,29 @@
+{{define "content"}}
+{{$p := .D}}{{$draft := and (eq $p.Status "draft") (can $ "supervisor")}}
+<div class="page-head"><h1>{{$p.Label}} {{template "pstate" $p.Status}}</h1>
+{{if can $ "supervisor"}}<div class="actions">
+{{if $draft}}<form method="post" action="/programs/{{$p.ID}}/approve" data-confirm="Approve this version? It cannot be changed afterwards.">{{csrf $}}<button type="submit">Approve</button></form><a class="button ghost" href="/programs/{{$p.ID}}/edit">Edit</a>
+{{else}}<form method="post" action="/programs/{{$p.ID}}/revise">{{csrf $}}<button type="submit">New version</button></form>{{end}}
+{{if ne $p.Status "retired"}}<form method="post" action="/programs/{{$p.ID}}/retire" data-confirm="Take {{$p.Label}} out of use?">{{csrf $}}<button class="ghost" type="submit">Retire</button></form>{{end}}
+</div>{{end}}</div>
+<section class="card"><dl class="facts">
+<dt>Level</dt><dd>{{template "level" $p.Level}}</dd><dt>Written for</dt><dd>{{template "kind" $p.Kind}}</dd>
+<dt>Contact time</dt><dd>{{num $p.Minutes}} min in {{len $p.Steps}} steps</dd>
+<dt>Last changed by</dt><dd>{{$p.Author}}</dd>
+{{if $p.ApprovedBy}}<dt>Approved</dt><dd>by {{$p.ApprovedBy}}, {{datetime $p.ApprovedAt}}</dd>{{end}}
+<dt>Used in</dt><dd>{{$p.Used}} cleanings</dd></dl></section>
+<div class="page-head"><h2>Steps</h2>{{if $draft}}<a class="button ghost" href="/programs/{{$p.ID}}/steps">Add step</a>{{end}}</div>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Step</th><th>Name</th><th>What it must reach</th><th></th></tr></thead>
+<tbody>{{range $p.Steps}}<tr><td data-label="Step">{{.Seq}}</td><td data-label="Name">{{.Name}}</td><td data-label="Must reach">{{.Limits}}</td>
+<td>{{if $draft}}<div class="actions">{{if gt .Seq 1}}<form method="post" action="/programs/{{$p.ID}}/steps/{{.Seq}}/up">{{csrf $}}<button class="ghost small" type="submit">Up</button></form>{{end}}<form method="post" action="/programs/{{$p.ID}}/steps/{{.Seq}}/remove">{{csrf $}}<button class="ghost small" type="submit">Remove</button></form></div>{{end}}</td></tr>
+{{else}}<tr><td colspan="4" class="empty">No steps yet.</td></tr>{{end}}</tbody></table></div>
+<p class="hint">Contact time counts only while temperature, conductivity and flow are all inside the limits. The highest conductivity of a rinse applies to the end of the rinse.</p>
+<div class="page-head"><h2>Checks after the cleaning</h2>{{if $draft}}<a class="button ghost" href="/programs/{{$p.ID}}/checks">Add check</a>{{end}}</div>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Check</th><th>Where</th><th>Accepted</th><th>When</th><th></th></tr></thead>
+<tbody>{{range $p.Checks}}<tr><td data-label="Check">{{.Name}}</td><td data-label="Where">{{.Point}}</td><td data-label="Accepted">{{.Demand}}</td><td data-label="When">{{if .Late}}result may follow after the release{{else}}before the release{{end}}</td>
+<td>{{if $draft}}<form method="post" action="/programs/{{$p.ID}}/checks/{{.Seq}}/remove">{{csrf $}}<button class="ghost small" type="submit">Remove</button></form>{{end}}</td></tr>
+{{else}}<tr><td colspan="5" class="empty">No checks yet.</td></tr>{{end}}</tbody></table></div>
+{{template "history" $p.History}}
+{{end}}
